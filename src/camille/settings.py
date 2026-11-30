@@ -13,26 +13,43 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
+from os import environ
 from pathlib import Path
+
+from dj_database_url import config as db_config
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path.cwd().resolve()
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-yo_wc#_t!(pqn&g5$%$n$iot3t83=2t1i2mg4zge5v5ga^!uf6"
+SECRET_KEY = environ["CAMILLE_SECRET_KEY"]
+SECRET_KEY_FALLBACKS = (
+    secret_key_fallbacks.split(",")
+    if (secret_key_fallbacks := environ.get("CAMILLE_SECRET_KEY_FALLBACKS")) is not None
+    else []
+)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SALT_KEY = environ["CAMILLE_SALT_KEY"]
+SALT_KEY_FALLBACKS = (
+    salt_key_fallbacks.split(",")
+    if (salt_key_fallbacks := environ.get("CAMILLE_SALT_KEY_FALLBACKS")) is not None
+    else []
+)
 
-ALLOWED_HOSTS = []
-
+DEBUG = environ.get("CAMILLE_DEBUG", "").lower() in ("true", "1", "yes", "on")
+ALLOWED_HOSTS = environ.get("CAMILLE_ALLOWED_HOSTS", "localhost").split(",")
+CSRF_TRUSTED_ORIGINS = [
+    f"https://{host}" if host != "localhost" else f"http://{host}"
+    for host in ALLOWED_HOSTS
+]
+MAIN_HOST = ALLOWED_HOSTS[0]
 
 # Application definition
-
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -40,6 +57,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "polymorphic",
     "camille",
 ]
 
@@ -77,12 +95,7 @@ WSGI_APPLICATION = "camille.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
+DATABASES = {"default": db_config(default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 
 
 # Password validation
@@ -107,12 +120,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
-
-TIME_ZONE = "UTC"
-
+LANGUAGE_CODE = environ.get("CAMILLE_LANGUAGE_CODE", "en-us")
+TIME_ZONE = environ.get("CAMILLE_TIME_ZONE", "UTC")
 USE_I18N = True
-
 USE_TZ = True
 
 
@@ -120,7 +130,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = "static/"
-
+STATIC_ROOT = BASE_DIR / "static"
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
