@@ -16,6 +16,7 @@
 from os import environ
 from pathlib import Path
 
+import logfire
 from dj_database_url import config as db_config
 from dotenv import load_dotenv
 
@@ -140,3 +141,7 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+# Logfire
+logfire.configure(send_to_logfire="if-token-present")
+logfire.instrument_pydantic_ai()
