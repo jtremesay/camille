@@ -142,6 +142,10 @@ MAILERS = {
     },
 }
 
+# Mattermost
+MATTERMOST_BASE_URL = environ.get("CAMILLE_MATTERMOST_BASE_URL")
+MATTERMOST_ACCESS_TOKEN = environ.get("CAMILLE_MATTERMOST_ACCESS_TOKEN")
+
 # Logfire
 logfire.configure(send_to_logfire="if-token-present")
 logfire.instrument_pydantic_ai()
