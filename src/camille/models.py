@@ -14,6 +14,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 from typing import cast
+from uuid import uuid7
 
 from django.db import models
 from encrypted_fields.fields import EncryptedCharField
@@ -31,6 +32,8 @@ from pydantic_ai.providers.openai_compatible import OpenAICompatibleProvider
 
 class AgentConfiguration(models.Model):
     objects = models.Manager()  # Make linter happy
+
+    uuid = models.UUIDField(default=uuid7, editable=False, primary_key=True)
 
     user = models.OneToOneField("auth.User", on_delete=models.CASCADE)
 
@@ -67,8 +70,9 @@ class AgentConfiguration(models.Model):
 
 
 class ProviderCredentials(PolymorphicModel):
-    slug = models.SlugField()
+    uuid = models.UUIDField(default=uuid7, editable=False, primary_key=True)
     user = models.ForeignKey("auth.User", on_delete=models.CASCADE)
+    slug = models.SlugField()
 
     class Meta:
         unique_together = (("slug", "user"),)
@@ -116,3 +120,11 @@ class OpenAICompatibleCredentials(ProviderCredentials):
         return OpenAIImageGenerationModel(
             model_name=model_name, provider=self.get_provider()
         )
+
+
+class MattermostUserLink(models.Model):
+    objects = models.Manager()  # Make linter happy
+
+    uuid = models.UUIDField(default=uuid7, editable=False, primary_key=True)
+    user = models.OneToOneField("auth.User", on_delete=models.CASCADE)
+    mm_user_id = models.CharField(max_length=255, unique=True)
