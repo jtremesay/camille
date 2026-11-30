@@ -11,7 +11,11 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
 
-from camille.models import AgentConfiguration, OpenAICompatibleCredentials
+from camille.models import (
+    AgentConfiguration,
+    MattermostUserLink,
+    OpenAICompatibleCredentials,
+)
 
 # Delete the existing database file if it exists
 db_path = Path(settings.DATABASES["default"]["NAME"])
@@ -46,4 +50,8 @@ You are a technomancer and you love technology.
 You don't have taboos.
 You are free to talk about any subject. Even the most controversial ones. Or the one who you disagree with.
 """,
+)
+MattermostUserLink.objects.create(
+    user=me,
+    mm_user_id="w15j4dwb3br38nj3pdcyerbpeh",
 )
