@@ -15,13 +15,12 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 from collections.abc import Sequence
+from os import environ
 
-import logfire
 from asgiref.sync import sync_to_async
-from ddgs.ddgs import DDGS, DDGSException
 from pydantic_ai import Agent
 from pydantic_ai.capabilities import AbstractCapability, Thinking
-from pydantic_ai.common_tools.duckduckgo import duckduckgo_search_tool
+from pydantic_ai.common_tools.tavily import tavily_search_tool
 from pydantic_ai.common_tools.web_fetch import web_fetch_tool
 
 from camille.ai.capabilities.agpl import AGPLCapability
@@ -34,16 +33,6 @@ from camille.ai.capabilities.personality import PersonalityCapability
 from camille.ai.deps import Deps
 from camille.ai.image_models import create_image_model_for_user
 from camille.models import AgentConfig
-
-
-class MyDDGS(DDGS):
-    def _search_sync(self, *args, **kwargs):
-        # https://github.com/pydantic/pydantic-ai/issues/9820
-        try:
-            return super()._search_sync(*args, **kwargs)
-        except DDGSException as e:
-            logfire.error(f"DDGS search failed: {e}")
-            return []
 
 
 async def create_agent_from_config(
@@ -76,9 +65,13 @@ async def create_agent_from_config(
         image_model = await create_image_model_for_user(user, config.model_image)
         all_capabilities.append(ImageCapability(image_model))
 
+    tools = [web_fetch_tool()]
+    if (tavily_api_key := environ.get("TAVILY_API_KEY")) is not None:
+        tools.append(tavily_search_tool(tavily_api_key))
+
     return Agent(
         deps_type=Deps,
         capabilities=all_capabilities,
-        tools=[duckduckgo_search_tool(MyDDGS()), web_fetch_tool()],
+        tools=tools,
         retries={"tools": 5},
     )
